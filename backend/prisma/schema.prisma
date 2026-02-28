@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime      @default(now())
+  
+  vitalLogs      VitalLog[]
+  diabetesLogs   DiabetesLog[]
+  thyroidLogs    ThyroidLog[]
+  medications    Medication[]
+  userChallenges UserChallenge[]
+  createdChallenges Challenge[] @relation("CreatedChallenges")
+  streak         Streak?
+}
+
+model VitalLog {
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  weight           Float?
+  bloodPressureSys Int?
+  bloodPressureDia Int?
+  heartRate        Int?
+  recordedAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model DiabetesLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  readingType String   // "Fasting", "Post-meal", "Random"
+  bloodSugar  Float?
+  hba1c       Float?
+  recordedAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model ThyroidLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  tsh        Float?
+  t3         Float?
+  t4         Float?
+  recordedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Medication {
+  id         Int    @id @default(autoincrement())
+  userId     Int
+  name       String
+  dosage     String
+  frequency  String
+  timeToTake String?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Challenge {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  targetDays  Int
+  createdAt   DateTime @default(now())
+  
+  userId      Int?
+  user        User?    @relation("CreatedChallenges", fields: [userId], references: [id])
+
+  userChallenges UserChallenge[]
+}
+
+model UserChallenge {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  challengeId  Int
+  status       String   // "Active", "Completed", "Failed"
+  progressDays Int      @default(0)
+  startDate    DateTime @default(now())
+  lastProgressDate DateTime?
+  
+  user      User      @relation(fields: [userId], references: [id])
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+}
+
+model Streak {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @unique
+  currentCount Int      @default(0)
+  longestCount Int      @default(0)
+  lastActivity DateTime?
+  
+  user User @relation(fields: [userId], references: [id])
+}
